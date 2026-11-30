@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08152d">
+  <title>SINH VIÊN AOV | Đoán tướng</title>
+  <style>
+    :root {
+      --bg: #071329;
+      --panel: #0d1d3b;
+      --panel2: #11264a;
+      --line: #29466f;
+      --cyan: #35d8d0;
+      --blue: #347cff;
+      --text: #edf5ff;
+      --muted: #9bb0d0;
+      --green: #145b4c;
+      --green-line: #38d6a4;
+      --yellow: #66501c;
+      --yellow-line: #f4c85c;
+      --red: #562b3b;
+      --red-line: #ef7089;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(36,105,190,.25), transparent 55%),
+        linear-gradient(180deg, #08152d, #050d1d 80%);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .wrap { width: min(100% - 28px, 920px); margin: 0 auto; padding: 22px 0 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .brand { font-size:13px; letter-spacing:2px; color:#8eb8ff; font-weight:900; }
+    .brand strong { color:#fff; }
+    .top-actions { display:flex; gap:8px; }
+    .icon-btn {
+      border:1px solid var(--line); background:#102448; color:#dceaff;
+      border-radius:10px; padding:9px 11px;
+    }
+    .tabs {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+      padding:5px; background:#0b1a35; border:1px solid #233d66; border-radius:13px;
+      margin-bottom:20px;
+    }
+    .tab {
+      color:#9eb1cf; border:0; background:transparent; border-radius:9px;
+      padding:11px 6px; font-size:13px; font-weight:700;
+    }
+    .tab.active { color:#fff; background:#1b3768; box-shadow: inset 0 0 0 1px #31558b; }
+    .tab:disabled { opacity:.55; cursor:not-allowed; }
+    .hero-card {
+      border:1px solid #287e85; background:linear-gradient(135deg,#10264a,#0d1b35);
+      border-radius:15px; padding:15px; display:flex; align-items:center; gap:14px;
+      box-shadow:0 10px 30px rgba(0,0,0,.2); margin-bottom:14px;
+    }
+    .hero-card.hidden { display:none; }
+    .hero-card img { width:76px; height:76px; object-fit:cover; border-radius:12px; border:1px solid #54749b; }
+    .hero-card .eyebrow { color:var(--cyan); font-size:11px; font-weight:900; letter-spacing:1px; }
+    .hero-card h1 { font-size:clamp(20px,4vw,28px); margin:4px 0 2px; }
+    .hero-card p { margin:0; color:#b8c9e3; font-size:13px; }
+    .hero-card .hero-meta { margin-top:5px; color:#f5ca68; font-size:12px; }
+    .hero-card .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .primary, .secondary {
+      border-radius:10px; padding:11px 15px; font-size:12px; font-weight:900;
+      letter-spacing:.4px; border:1px solid transparent;
+    }
+    .primary { background:linear-gradient(135deg,#428bff,#2866e8); color:white; box-shadow:0 5px 18px #2866e855; }
+    .secondary { background:#102448; color:#e5efff; border-color:#3b5680; }
+    .info-panel {
+      display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0;
+    }
+    .info-box { background:#0c1b36; border:1px solid #20395f; border-radius:12px; padding:12px; min-height:84px; }
+    .info-box h3 { margin:0 0 8px; font-size:12px; color:#dceaff; }
+    .chips { display:flex; flex-wrap:wrap; gap:5px; }
+    .chip { border-radius:6px; padding:4px 7px; font-size:11px; background:#172e53; color:#c6d7f1; }
+    .chip.good { background:#124638; color:#8cf0cb; }
+    .chip.out { background:#452537; color:#ffadbd; }
+    .game-tools { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:18px 0 9px; }
+    .tool-buttons { display:flex; align-items:center; gap:8px; }
+    .hint-btn { border:1px solid #806b35; color:#ffe39a; background:#302a1d; border-radius:9px; padding:8px 10px; font-size:11px; font-weight:800; }
+    .hint-line { display:none; margin:0 0 12px; padding:10px 12px; border:1px solid #806b35; border-radius:9px; color:#ffe39a; background:#302a1d; font-size:12px; }
+    .game-tools h2 { font-size:15px; margin:0; }
+    .count { font-size:12px; color:#a9bddb; }
+    .search-area { position:relative; display:flex; gap:8px; margin-bottom:14px; }
+    .search-area input {
+      min-width:0; flex:1; background:#0c1b36; color:white; border:1px solid #34537e;
+      border-radius:11px; padding:14px 14px; outline:none;
+    }
+    .search-area input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px #35d8d022; }
+    .search-area input::placeholder { color:#8298ba; }
+    .suggestions {
+      position:absolute; z-index:5; top:calc(100% + 5px); left:0; right:82px;
+      background:#102448; border:1px solid #3a5b88; border-radius:10px; overflow:hidden;
+      box-shadow:0 14px 28px #0008; display:none; max-height:260px; overflow-y:auto;
+    }
+    .suggestion { display:flex; align-items:center; gap:9px; padding:8px 10px; cursor:pointer; font-size:13px; }
+    .suggestion:hover, .suggestion.active { background:#1b3b6b; }
+    .suggestion img { width:34px; height:34px; object-fit:cover; border-radius:7px; }
+    .table-wrap { overflow-x:auto; border:1px solid #20395f; border-radius:12px; background:#09172e; }
+    table { width:100%; min-width:690px; border-collapse:separate; border-spacing:5px; padding:5px; }
+    th { color:#91a8ca; font-size:10px; font-weight:800; padding:5px 3px; }
+    td { text-align:center; padding:8px 5px; border:1px solid transparent; border-radius:7px; font-size:11px; font-weight:750; min-width:70px; }
+    td.avatar { min-width:48px; width:48px; padding:3px; background:transparent; }
+    td.avatar img { width:42px; height:42px; border-radius:8px; object-fit:cover; display:block; }
+    td.match { background:var(--green); border-color:var(--green-line); }
+    td.close { background:var(--yellow); border-color:var(--yellow-line); }
+    td.miss { background:var(--red); border-color:var(--red-line); }
+    td.na { background:#142748; border-color:#2a4269; color:#a9bddb; }
+    .empty { text-align:center; padding:28px 14px; color:#8ea5c8; font-size:13px; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; margin:12px 2px 0; color:#9eb2d0; font-size:11px; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; }
+    .notice { margin-top:13px; color:#8298b8; font-size:11px; line-height:1.5; }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#e8f2ff; color:#10203b; padding:10px 15px; border-radius:9px; font-size:12px; font-weight:700; display:none; z-index:10; box-shadow:0 6px 24px #0007; }
+    .modal-backdrop { position:fixed; inset:0; display:none; place-items:center; background:#020817cc; z-index:8; padding:18px; }
+    .modal { width:min(100%,420px); background:#102448; border:1px solid #3c638f; border-radius:15px; padding:20px; }
+    .modal h3 { margin:0 0 8px; }
+    .modal p { color:#b6c8e2; font-size:13px; line-height:1.6; }
+    .modal button { margin-top:8px; }
+    @media (max-width:560px) {
+      .wrap { width:min(100% - 20px,920px); padding-top:14px; }
+      .hero-card { padding:11px; gap:10px; }
+      .hero-card img { width:62px; height:62px; }
+      .hero-card .actions button { flex:1; }
+      .info-panel { gap:7px; }
+      .info-box { padding:10px; }
+      .search-area { gap:6px; }
+      .search-area .primary { padding:11px 12px; }
+      .suggestions { right:76px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">SINH VIÊN <strong>AOV</strong></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="helpBtn" aria-label="Hướng dẫn">ⓘ</button>
+        <button class="icon-btn" id="newGameTop" aria-label="Ván mới">↻</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Chế độ chơi">
+      <button class="tab active">◉ Tướng</button>
+      <button class="tab" disabled title="Sắp ra mắt">✧ Chiêu thức</button>
+      <button class="tab" disabled title="Sắp ra mắt">▧ Skin</button>
+    </nav>
+
+    <section class="hero-card hidden" id="winCard">
+      <img id="winPortrait" alt="Ảnh tướng">
+      <div style="flex:1;min-width:0">
+        <div class="eyebrow" id="winEyebrow">CHÍNH XÁC</div>
+        <h1 id="winName"></h1>
+        <p id="winTitle"></p>
+        <div class="hero-meta" id="winMeta"></div>
+        <div class="actions">
+          <button class="primary" id="shareBtn">♧ CHIA SẺ</button>
+          <button class="secondary" id="playAgainBtn">VÁN MỚI ↗</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-panel">
+      <div class="info-box">
+        <h3>◉ Thông tin đã biết</h3>
+        <div class="chips" id="knownChips"><span class="chip">Chưa có manh mối</span></div>
+      </div>
+      <div class="info-box">
+        <h3>⊘ Thông tin đã loại</h3>
+        <div class="chips" id="excludedChips"><span class="chip">Chưa loại thông tin</span></div>
+      </div>
+    </section>
+
+    <div class="game-tools">
+      <h2>LỊCH SỬ ĐOÁN</h2>
+      <div class="tool-buttons">
+        <button class="hint-btn" id="hintBtn">💡 GỢI Ý</button>
+        <div class="count">Lượt: <strong id="guessCount">0</strong></div>
+      </div>
+    </div>
+    <div class="hint-line" id="hintLine"></div>
+
+    <div class="search-area">
+      <input id="heroInput" type="text" placeholder="Nhập tên tướng để dự đoán..." autocomplete="off" spellcheck="false">
+      <div class="suggestions" id="suggestions"></div>
+      <button class="primary" id="guessBtn">ĐOÁN</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>TƯỚNG</th><th>VAI TRÒ</th><th>TẦM ĐÁNH</th><th>PHE</th><th>CHIỀU CAO</th><th>SỐ SKIN</th>
+          </tr>
+        </thead>
+        <tbody id="guessRows">
+          <tr><td colspan="6" class="empty">Hãy nhập tên một vị tướng để bắt đầu!</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#38d6a4"></i>Chính xác</span>
+      <span><i class="dot" style="background:#f4c85c"></i>Gần đúng</span>
+      <span><i class="dot" style="background:#ef7089"></i>Không khớp</span>
+      <span><i class="dot" style="background:#29466f"></i>Chưa có dữ liệu</span>
+    </div>
+    <p class="notice">Chiều cao chưa xác định được hiển thị bằng dấu “?”. Những dữ liệu không có giá trị sẽ không bị tính là sai.</p>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <h3>Hướng dẫn chơi</h3>
+      <p>Đoán tên vị tướng bí mật. Sau mỗi lượt, bảng sẽ so sánh vai trò, tầm đánh, phe, chiều cao và số trang phục.</p>
+      <p><b>Xanh lá:</b> chính xác. <b>Vàng:</b> gần đúng hoặc có điểm chung. <b>Đỏ:</b> không khớp. Mũi tên cho biết chiều cao hoặc số skin của tướng bí mật cao hơn hay thấp hơn.</p>
+      <p>Nút gợi ý sẽ tiết lộ danh hiệu của tướng bí mật, không tiết lộ tên.</p>
+      <button class="primary" id="closeHelp">ĐÃ HIỂU</button>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = "./sinh-vien-aov-heroes-127.json";
+    const $ = (id) => document.getElementById(id);
+
+    let heroes = [];
+    let secret = null;
+    let guesses = [];
+    let used = new Set();
+    let finished = false;
+    let hintUsed = false;
+    let activeSuggestion = -1;
+
+    function showToast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.style.display = "block";
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => el.style.display = "none", 2200);
+    }
+
+    function getGuessData(hero) { return hero.guessData || {}; }
+    function getRoles(hero) {
+      const d = getGuessData(hero);
+      return d.roles || hero.classes || [];
+    }
+    function getFaction(hero) {
+      return (getGuessData(hero).faction ?? hero.faction ?? "").trim();
+    }
+    function getHeight(hero) {
+      const v = getGuessData(hero).heightCm;
+      return Number.isFinite(v) ? v : null;
+    }
+    function getSkinCount(hero) {
+      const v = getGuessData(hero).skinCount;
+      return Number.isFinite(v) ? v : (Array.isArray(hero.skins) ? hero.skins.length : null);
+    }
+    function norm(s) {
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase().replace(/[^a-z0-9]/g,"");
+    }
+    function factionParts(value) {
+      return String(value || "").split(/\n|;|,/).map(x => norm(x.replace(/\([^)]*\)/g,""))).filter(Boolean);
+    }
+    function compareText(guessValues, targetValues, allowPartial=false) {
+      const a = new Set((guessValues || []).map(norm));
+      const b = new Set((targetValues || []).map(norm));
+      if (!a.size || !b.size) return "na";
+      const exact = a.size === b.size && [...a].every(x => b.has(x));
+      if (exact) return "match";
+      if ([...a].some(x => b.has(x))) return allowPartial ? "close" : "miss";
+      return "miss";
+    }
+    function compareFaction(guess, target) {
+      if (!guess || !target || norm(guess) === norm("Chưa rõ") || norm(target) === norm("Chưa rõ")) return "na";
+      const a = factionParts(guess), b = factionParts(target);
+      if (!a.length || !b.length) return "na";
+      if (a.some(x => b.includes(x))) return "match";
+      // Cùng một cụm từ gốc (ví dụ có ghi chú từng thuộc/lưu vong) được xem là gần.
+      const related = a.some(x => b.some(y => x.includes(y) || y.includes(x)));
+      return related ? "close" : "miss";
+    }
+    function compareNumber(guess, target, tolerance, higherIsBetter=false) {
+      if (guess === null || target === null) return { state:"na", arrow:"" };
+      if (guess === target) return { state:"match", arrow:"" };
+      const diff = Math.abs(guess - target);
+      const arrow = target > guess ? " ↑" : " ↓";
+      return { state: diff <= tolerance ? "close" : "miss", arrow };
+    }
+    function compareHero(guess, target) {
+      const gr = getRoles(guess), tr = getRoles(target);
+      const role = compareText(gr, tr, true);
+      const rangeA = getGuessData(guess).attackRange;
+      const rangeB = getGuessData(target).attackRange;
+      const range = !rangeA || !rangeB ? "na" : (rangeA === rangeB ? "match" : "miss");
+      const faction = compareFaction(getFaction(guess), getFaction(target));
+      const height = compareNumber(getHeight(guess), getHeight(target), 5);
+      const skins = compareNumber(getSkinCount(guess), getSkinCount(target), 2);
+      return { role, range, faction, height, skins };
+    }
+    function cellClass(state) { return state === "match" ? "match" : state === "close" ? "close" : state === "miss" ? "miss" : "na"; }
+    function roleLabel(hero) { return getRoles(hero).join(" / ") || "?"; }
+    function factionLabel(hero) { return getFaction(hero).replace(/\n/g," / ") || "?"; }
+    function numberLabel(value, suffix="") { return value === null ? "?" : `${value}${suffix}`; }
+
+    function startGame() {
+      if (!heroes.length) return;
+      secret = heroes[Math.floor(Math.random() * heroes.length)];
+      guesses = [];
+      used = new Set();
+      finished = false;
+      hintUsed = false;
+      $("hintLine").style.display = "none";
+      $("hintLine").textContent = "";
+      $("hintBtn").disabled = false;
+      $("hintBtn").textContent = "💡 GỢI Ý";
+      $("heroInput").disabled = false;
+      $("guessBtn").disabled = false;
+      $("heroInput").value = "";
+      $("winCard").classList.add("hidden");
+      $("guessCount").textContent = "0";
+      $("guessRows").innerHTML = '<tr><td colspan="6" class="empty">Hãy nhập tên một vị tướng để bắt đầu!</td></tr>';
+      $("knownChips").innerHTML = '<span class="chip">Chưa có manh mối</span>';
+      $("excludedChips").innerHTML = '<span class="chip">Chưa loại thông tin</span>';
+      $("heroInput").focus();
+    }
+
+    function renderSuggestions() {
+      const q = norm($("heroInput").value);
+      const box = $("suggestions");
+      activeSuggestion = -1;
+      if (!q || finished) { box.style.display = "none"; return; }
+      const matches = heroes.filter(h => !used.has(h.slug) && norm(h.name).includes(q)).slice(0,8);
+      if (!matches.length) { box.style.display = "none"; return; }
+      box.innerHTML = matches.map((h,i) => `
+        <div class="suggestion" data-slug="${h.slug}">
+          <img src="${h.portrait || ""}" alt="">
+          <span>${h.name}</span>
+        </div>`).join("");
+      box.style.display = "block";
+      box.querySelectorAll(".suggestion").forEach(el => el.addEventListener("click", () => {
+        const h = heroes.find(x => x.slug === el.dataset.slug);
+        if (h) { $("heroInput").value = h.name; box.style.display = "none"; submitGuess(); }
+      }));
+    }
+
+    function renderRows() {
+      const body = $("guessRows");
+      if (!guesses.length) return;
+      body.innerHTML = guesses.slice().reverse().map(guess => {
+        const c = compareHero(guess, secret);
+        const height = getHeight(guess), skins = getSkinCount(guess);
+        const roleText = roleLabel(guess);
+        const factionText = factionLabel(guess);
+        return `<tr>
+          <td class="avatar"><img src="${guess.portrait || ""}" alt="${guess.name}" title="${guess.name}"></td>
+          <td class="${cellClass(c.role)}">${roleText}</td>
+          <td class="${cellClass(c.range)}">${getGuessData(guess).attackRange || "?"}</td>
+          <td class="${cellClass(c.faction)}">${factionText}</td>
+          <td class="${cellClass(c.height.state)}">${numberLabel(height," cm")}${c.height.arrow}</td>
+          <td class="${cellClass(c.skins.state)}">${numberLabel(skins)}${c.skins.arrow}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderClues() {
+      const known = new Set(), excluded = new Set();
+      for (const g of guesses) {
+        const c = compareHero(g, secret);
+        if (c.role === "match") known.add("Vai trò: " + roleLabel(g));
+        else if (c.role === "miss") excluded.add("Vai trò: " + roleLabel(g));
+        if (c.range === "match") known.add("Tầm đánh: " + getGuessData(g).attackRange);
+        else if (c.range === "miss") excluded.add("Tầm đánh: " + getGuessData(g).attackRange);
+        if (c.faction === "match") known.add("Phe: " + factionLabel(g));
+        else if (c.faction === "miss") excluded.add("Phe: " + factionLabel(g));
+      }
+      $("knownChips").innerHTML = known.size ? [...known].map(x=>`<span class="chip good">${x}</span>`).join("") : '<span class="chip">Chưa có manh mối</span>';
+      $("excludedChips").innerHTML = excluded.size ? [...excluded].map(x=>`<span class="chip out">${x}</span>`).join("") : '<span class="chip">Chưa loại thông tin</span>';
+    }
+
+    function submitGuess() {
+      if (finished) return;
+      const value = $("heroInput").value.trim();
+      if (!value) { showToast("Hãy nhập tên tướng trước."); return; }
+      const hero = heroes.find(h => norm(h.name) === norm(value));
+      if (!hero) { showToast("Không tìm thấy tướng này. Hãy chọn trong danh sách gợi ý."); return; }
+      if (used.has(hero.slug)) { showToast("Bạn đã đoán tướng này rồi."); return; }
+      used.add(hero.slug);
+      guesses.push(hero);
+      $("guessCount").textContent = guesses.length;
+      $("heroInput").value = "";
+      $("suggestions").style.display = "none";
+      renderRows();
+      renderClues();
+
+      if (hero.slug === secret.slug) {
+        finished = true;
+        $("winPortrait").src = secret.portrait || "";
+        $("winName").textContent = secret.name;
+        $("winTitle").textContent = secret.title || getGuessData(secret).titleHint || "";
+        $("winEyebrow").textContent = `CHÍNH XÁC · ${guesses.length} LƯỢT`;
+        $("winMeta").textContent = "Bạn đã tìm ra vị tướng bí mật!";
+        $("winCard").classList.remove("hidden");
+        $("heroInput").disabled = true;
+        $("guessBtn").disabled = true;
+        showToast("Chính xác! Bạn đã tìm ra tướng bí mật.");
+      } else {
+        showToast("Chưa chính xác. Thử tiếp nhé!");
+      }
+    }
+
+    function revealHint() {
+      if (finished || !secret) return;
+      if (hintUsed) { showToast("Bạn đã sử dụng gợi ý trong ván này."); return; }
+      const title = secret.title || getGuessData(secret).titleHint;
+      if (!title) { showToast("Tướng bí mật chưa có danh hiệu trong dữ liệu."); return; }
+      hintUsed = true;
+      $("hintLine").textContent = "Danh hiệu của tướng bí mật: " + title;
+      $("hintLine").style.display = "block";
+      $("hintBtn").disabled = true;
+      $("hintBtn").textContent = "ĐÃ DÙNG GỢI Ý";
+    }
+
+    async function shareResult() {
+      if (!finished) return;
+      const text = `SINH VIÊN AOV\nMình đã đoán ra ${secret.name} sau ${guesses.length} lượt!`;
+      if (navigator.share) {
+        try { await navigator.share({ title:"SINH VIÊN AOV", text }); } catch(e) {}
+      } else if (navigator.clipboard) {
+        try { await navigator.clipboard.writeText(text); showToast("Đã sao chép kết quả."); }
+        catch(e) { showToast(text); }
+      } else showToast(text);
+    }
+
+    async function loadData() {
+      try {
+        const response = await fetch(DATA_URL);
+        if (!response.ok) throw new Error("Không tải được file dữ liệu");
+        const parsed = await response.json();
+        heroes = parsed.filter(h => h && h.name && h.slug && h.portrait && h.guessData);
+        if (heroes.length < 2) throw new Error("Dữ liệu tướng không hợp lệ");
+        startGame();
+      } catch (error) {
+        console.error(error);
+        $("guessRows").innerHTML = '<tr><td colspan="6" class="empty">Không tải được dữ liệu tướng. Hãy đặt file <b>sinh-vien-aov-heroes-127.json</b> cùng thư mục với index.html và mở website qua GitHub Pages hoặc máy chủ local.</td></tr>';
+        $("guessBtn").disabled = true;
+        $("heroInput").disabled = true;
+      }
+    }
+
+    $("heroInput").addEventListener("input", renderSuggestions);
+    $("heroInput").addEventListener("keydown", e => {
+      const items = [...$("suggestions").querySelectorAll(".suggestion")];
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault(); activeSuggestion = (activeSuggestion + 1) % items.length;
+        items.forEach((el,i)=>el.classList.toggle("active",i===activeSuggestion));
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault(); activeSuggestion = (activeSuggestion - 1 + items.length) % items.length;
+        items.forEach((el,i)=>el.classList.toggle("active",i===activeSuggestion));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (activeSuggestion >= 0 && items[activeSuggestion]) {
+          $("heroInput").value = items[activeSuggestion].querySelector("span").textContent;
+          $("suggestions").style.display = "none";
+        }
+        submitGuess();
+      } else if (e.key === "Escape") $("suggestions").style.display = "none";
+    });
+    $("guessBtn").addEventListener("click", submitGuess);
+    $("hintBtn").addEventListener("click", revealHint);
+    $("newGameTop").addEventListener("click", startGame);
+    $("playAgainBtn").addEventListener("click", startGame);
+    $("shareBtn").addEventListener("click", shareResult);
+    $("helpBtn").addEventListener("click", () => $("helpModal").style.display = "grid");
+    $("closeHelp").addEventListener("click", () => $("helpModal").style.display = "none");
+    $("helpModal").addEventListener("click", e => { if (e.target === $("helpModal")) $("helpModal").style.display = "none"; });
+
+    loadData();
+  </script>
+</body>
+</html>
