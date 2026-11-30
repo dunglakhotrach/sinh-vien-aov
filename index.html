@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08152d">
+  <title>SINH VIÊN AOV | Đoán tướng</title>
+  <style>
+    :root {
+      --bg: #071329;
+      --panel: #0d1d3b;
+      --panel2: #11264a;
+      --line: #29466f;
+      --cyan: #35d8d0;
+      --blue: #347cff;
+      --text: #edf5ff;
+      --muted: #9bb0d0;
+      --green: #145b4c;
+      --green-line: #38d6a4;
+      --yellow: #66501c;
+      --yellow-line: #f4c85c;
+      --red: #562b3b;
+      --red-line: #ef7089;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #050d1d;
+      isolation: isolate;
+      overflow-x: hidden;
+    }
+    .cosmic-layer {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+      pointer-events: none; background: #071329;
+    }
+    .cosmic-image {
+      position: absolute; inset: -3.5%;
+      background: url("./ab.jpg") center 38% / cover no-repeat;
+      transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.055);
+      will-change: transform;
+      filter: saturate(1.08);
+    }
+    .cosmic-layer::after {
+      content: ""; position: absolute; inset: 0;
+      background:
+        linear-gradient(180deg, rgba(5,13,29,.30), rgba(5,13,29,.78) 55%, #050d1d 100%),
+        radial-gradient(ellipse at 50% 8%, rgba(67,158,255,.16), transparent 58%);
+    }
+    #starCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: .92;
+    }
+    .wrap { position: relative; z-index: 1; }
+    .motion-btn { color: #bcecff; border-color: #397a9d; }
+    .motion-btn.active {
+      color: #fff; border-color: #54dff2;
+      box-shadow: 0 0 14px #35d8d055, inset 0 0 10px #35d8d022;
+    }
+    .cosmic-image { transition: filter .35s ease; }
+    .cosmic-layer.motion-on .cosmic-image { filter:saturate(1.2) brightness(1.04); }
+    @media (min-width: 561px) {
+      .cosmic-image { background-position:center 42%; }
+    }
+    @media (max-width:560px) {
+      .cosmic-image { background-size:auto 48vh; }
+    }
+    @media (max-width:380px) {
+      .cosmic-image { background-size:auto 44vh; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cosmic-image { will-change: auto; transition:none; }
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .wrap { width: min(100% - 28px, 920px); margin: 0 auto; padding: 22px 0 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .brand { font-size:13px; letter-spacing:2px; color:#8eb8ff; font-weight:900; }
+    .brand strong { color:#fff; }
+    .top-actions { display:flex; gap:8px; }
+    .icon-btn {
+      border:1px solid var(--line); background:#102448; color:#dceaff;
+      border-radius:10px; padding:9px 11px;
+    }
+    .tabs {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+      padding:5px; background:#0b1a35; border:1px solid #233d66; border-radius:13px;
+      margin-bottom:20px;
+    }
+    .tab {
+      color:#9eb1cf; border:0; background:transparent; border-radius:9px;
+      padding:11px 6px; font-size:13px; font-weight:700;
+    }
+    .tab.active { color:#fff; background:#1b3768; box-shadow: inset 0 0 0 1px #31558b; }
+    .tab:disabled { opacity:.55; cursor:not-allowed; }
+    .hero-card {
+      border:1px solid #287e85; background:linear-gradient(135deg,#10264a,#0d1b35);
+      border-radius:15px; padding:15px; display:flex; align-items:center; gap:14px;
+      box-shadow:0 10px 30px rgba(0,0,0,.2); margin-bottom:14px;
+    }
+    .hero-card.hidden { display:none; }
+    .hero-card img { width:76px; height:76px; object-fit:cover; border-radius:12px; border:1px solid #54749b; }
+    .hero-card .eyebrow { color:var(--cyan); font-size:11px; font-weight:900; letter-spacing:1px; }
+    .hero-card h1 { font-size:clamp(20px,4vw,28px); margin:4px 0 2px; }
+    .hero-card p { margin:0; color:#b8c9e3; font-size:13px; }
+    .hero-card .hero-meta { margin-top:5px; color:#f5ca68; font-size:12px; }
+    .hero-card .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .primary, .secondary {
+      border-radius:10px; padding:11px 15px; font-size:12px; font-weight:900;
+      letter-spacing:.4px; border:1px solid transparent;
+    }
+    .primary { background:linear-gradient(135deg,#428bff,#2866e8); color:white; box-shadow:0 5px 18px #2866e855; }
+    .secondary { background:#102448; color:#e5efff; border-color:#3b5680; }
+    .info-panel {
+      display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0;
+    }
+    .info-box { background:#0c1b36; border:1px solid #20395f; border-radius:12px; padding:12px; min-height:84px; }
+    .info-box h3 { margin:0 0 8px; font-size:12px; color:#dceaff; }
+    .chips { display:flex; flex-wrap:wrap; gap:5px; }
+    .chip { border-radius:6px; padding:4px 7px; font-size:11px; background:#172e53; color:#c6d7f1; }
+    .chip.good { background:#124638; color:#8cf0cb; }
+    .chip.out { background:#452537; color:#ffadbd; }
+    .game-tools { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:18px 0 9px; }
+    .tool-buttons { display:flex; align-items:center; gap:8px; }
+    .hint-btn { border:1px solid #806b35; color:#ffe39a; background:#302a1d; border-radius:9px; padding:8px 10px; font-size:11px; font-weight:800; }
+    .hint-line { display:none; margin:0 0 12px; padding:10px 12px; border:1px solid #806b35; border-radius:9px; color:#ffe39a; background:rgba(48,42,29,.94); font-size:12px; line-height:1.65; }
+    .hint-item { padding:5px 0; border-bottom:1px solid #806b3555; }
+    .hint-item:last-child { border-bottom:0; }
+    .hint-item b { color:#fff0bd; }
+    .hint-source { display:block; margin-top:3px; color:#b6a879; font-size:10px; overflow-wrap:anywhere; }
+    .game-tools h2 { font-size:15px; margin:0; }
+    .count { font-size:12px; color:#a9bddb; }
+    .search-area { position:relative; display:flex; gap:8px; margin-bottom:14px; }
+    .search-area input {
+      min-width:0; flex:1; background:#0c1b36; color:white; border:1px solid #34537e;
+      border-radius:11px; padding:14px 14px; outline:none;
+    }
+    .search-area input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px #35d8d022; }
+    .search-area input::placeholder { color:#8298ba; }
+    .suggestions {
+      position:absolute; z-index:5; top:calc(100% + 5px); left:0; right:82px;
+      background:#102448; border:1px solid #3a5b88; border-radius:10px; overflow:hidden;
+      box-shadow:0 14px 28px #0008; display:none; max-height:260px; overflow-y:auto;
+    }
+    .suggestion { display:flex; align-items:center; gap:9px; padding:8px 10px; cursor:pointer; font-size:13px; }
+    .suggestion:hover, .suggestion.active { background:#1b3b6b; }
+    .suggestion img { width:34px; height:34px; object-fit:cover; border-radius:7px; }
+    .table-wrap { overflow-x:auto; border:1px solid #20395f; border-radius:12px; background:#09172e; }
+    table { width:100%; min-width:690px; border-collapse:separate; border-spacing:5px; padding:5px; }
+    th { color:#91a8ca; font-size:10px; font-weight:800; padding:5px 3px; }
+    td { text-align:center; padding:8px 5px; border:1px solid transparent; border-radius:7px; font-size:11px; font-weight:750; min-width:70px; }
+    td.avatar { min-width:48px; width:48px; padding:3px; background:transparent; }
+    td.avatar img { width:42px; height:42px; border-radius:8px; object-fit:cover; display:block; }
+    td.match { background:var(--green); border-color:var(--green-line); }
+    td.close { background:var(--yellow); border-color:var(--yellow-line); }
+    td.miss { background:var(--red); border-color:var(--red-line); }
+    td.na { background:#142748; border-color:#2a4269; color:#a9bddb; }
+    .empty { text-align:center; padding:28px 14px; color:#8ea5c8; font-size:13px; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; margin:12px 2px 0; color:#9eb2d0; font-size:11px; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; }
+    .notice { margin-top:13px; color:#8298b8; font-size:11px; line-height:1.5; }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#e8f2ff; color:#10203b; padding:10px 15px; border-radius:9px; font-size:12px; font-weight:700; display:none; z-index:10; box-shadow:0 6px 24px #0007; }
+    .modal-backdrop { position:fixed; inset:0; display:none; place-items:center; background:#020817cc; z-index:8; padding:18px; }
+    .modal { width:min(100%,420px); background:#102448; border:1px solid #3c638f; border-radius:15px; padding:20px; }
+    .modal h3 { margin:0 0 8px; }
+    .modal p { color:#b6c8e2; font-size:13px; line-height:1.6; }
+    .modal button { margin-top:8px; }
+    @media (max-width:560px) {
+      .wrap { width:min(100% - 24px, 520px); padding:12px 0 32px; }
+      header { gap:8px; margin-bottom:12px; }
+      .brand { font-size:11px; letter-spacing:1.4px; }
+      .top-actions { gap:5px; }
+      .icon-btn { padding:8px 10px; min-width:36px; }
+      .tabs { gap:4px; padding:4px; margin-bottom:13px; }
+      .tab { padding:10px 3px; font-size:11px; }
+      .hero-card { padding:10px; gap:9px; }
+      .hero-card img { width:58px; height:58px; flex:0 0 auto; }
+      .hero-card h1 { font-size:20px; overflow-wrap:anywhere; }
+      .hero-card .actions { gap:6px; }
+      .hero-card .actions button { flex:1; padding:10px 8px; font-size:10px; }
+      .info-panel { grid-template-columns:1fr; gap:8px; margin:10px 0; }
+      .info-box { padding:11px; min-height:0; }
+      .info-box h3 { font-size:13px; }
+      .chip { font-size:12px; padding:5px 8px; }
+      .game-tools { align-items:center; flex-wrap:wrap; gap:8px; margin:14px 0 9px; }
+      .game-tools h2 { font-size:13px; }
+      .tool-buttons { gap:7px; }
+      .hint-btn { padding:8px 9px; font-size:10px; }
+      .count { font-size:11px; }
+      .hint-line { font-size:12px; padding:9px 10px; }
+      .search-area { gap:6px; margin-bottom:10px; }
+      .search-area input { padding:13px 11px; font-size:13px; }
+      .search-area .primary { padding:11px 12px; font-size:11px; }
+      .suggestions { right:72px; }
+      .table-wrap { overflow:visible; border:0; background:transparent; }
+      table { display:block; width:100%; min-width:0; border-spacing:0; padding:0; }
+      thead { display:none; }
+      tbody { display:grid; gap:9px; }
+      tbody tr {
+        display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));
+        gap:6px; padding:9px; border:1px solid #29466f;
+        border-radius:12px; background:rgba(7,19,41,.94);
+      }
+      tbody td { min-width:0; padding:9px 7px; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+      tbody td.avatar {
+        grid-column:1 / -1; width:auto; display:flex; align-items:center;
+        justify-content:flex-start; gap:9px; padding:2px 2px 7px;
+        border-bottom:1px solid #29466f; color:#edf5ff;
+        font-size:13px; text-align:left;
+      }
+      tbody td.avatar img { width:42px; height:42px; flex:0 0 auto; }
+      tbody td:not(.avatar)::before {
+        content:attr(data-label); display:block; margin-bottom:4px;
+        color:#a9bddb; font-size:9px; font-weight:850; letter-spacing:.35px;
+      }
+      .legend { gap:8px 12px; font-size:10px; }
+      .notice { font-size:10px; }
+      .toast { width:max-content; max-width:calc(100% - 30px); text-align:center; }
+    }
+
+    @media (max-width:560px) {
+      .cosmic-layer::before {
+        content:""; position:absolute; inset:-22px;
+        background:url("./ab.jpg") center 34% / cover no-repeat;
+        filter:blur(22px); opacity:.42; transform:scale(1.12);
+      }
+      .cosmic-image {
+        inset:0; z-index:1;
+        background-image:url("./ab.jpg");
+        /* Tăng chiều cao ảnh để hai nhân vật không bị bé; crop chủ yếu phần rìa */
+        background-size:auto 48vh;
+        background-position:center top;
+        background-repeat:no-repeat;
+        transform:translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) rotate(var(--swing, 0deg)) scale(1.04);
+        filter:saturate(1.12);
+      }
+      #starCanvas { z-index:2; }
+      .cosmic-layer::after {
+        z-index:3;
+        background:
+          linear-gradient(180deg, rgba(5,13,29,.12) 0%, rgba(5,13,29,.38) 17%, rgba(5,13,29,.82) 42%, #050d1d 100%),
+          radial-gradient(ellipse at 50% 6%, rgba(67,158,255,.12), transparent 58%);
+      }
+    }
+    @media (max-width:360px) {
+      .wrap { width:calc(100% - 18px); }
+      .brand { font-size:10px; }
+      .tool-buttons { width:100%; justify-content:space-between; }
+      .tab { font-size:10px; }
+      tbody tr { gap:5px; padding:7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmic-layer" aria-hidden="true">
+    <div class="cosmic-image"></div>
+    <canvas id="starCanvas"></canvas>
+  </div>
+  <main class="wrap">
+    <header>
+      <div class="brand">SINH VIÊN <strong>AOV</strong></div>
+      <div class="top-actions">
+        <button class="icon-btn motion-btn" id="motionBtn" aria-label="Bật hiệu ứng cảm biến" title="Bật parallax bằng con quay hồi chuyển">✧</button>
+        <button class="icon-btn" id="helpBtn" aria-label="Hướng dẫn">ⓘ</button>
+        <button class="icon-btn" id="newGameTop" aria-label="Ván mới">↻</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Chế độ chơi">
+      <button class="tab active">◉ Tướng</button>
+      <button class="tab" disabled title="Sắp ra mắt">✧ Chiêu thức</button>
+      <button class="tab" disabled title="Sắp ra mắt">▧ Skin</button>
+    </nav>
+
+    <section class="hero-card hidden" id="winCard">
+      <img id="winPortrait" alt="Ảnh tướng">
+      <div style="flex:1;min-width:0">
+        <div class="eyebrow" id="winEyebrow">CHÍNH XÁC</div>
+        <h1 id="winName"></h1>
+        <p id="winTitle"></p>
+        <div class="hero-meta" id="winMeta"></div>
+        <div class="actions">
+          <button class="primary" id="shareBtn">♧ CHIA SẺ</button>
+          <button class="secondary" id="playAgainBtn">VÁN MỚI ↗</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-panel">
+      <div class="info-box">
+        <h3>◉ Thông tin đã biết</h3>
+        <div class="chips" id="knownChips"><span class="chip">Chưa có manh mối</span></div>
+      </div>
+      <div class="info-box">
+        <h3>⊘ Thông tin đã loại</h3>
+        <div class="chips" id="excludedChips"><span class="chip">Chưa loại thông tin</span></div>
+      </div>
+    </section>
+
+    <div class="game-tools">
+      <h2>LỊCH SỬ ĐOÁN</h2>
+      <div class="tool-buttons">
+        <button class="hint-btn" id="hintBtn">💡 GỢI Ý</button>
+        <div class="count">Lượt: <strong id="guessCount">0</strong></div>
+      </div>
+    </div>
+    <div class="hint-line" id="hintLine"></div>
+
+    <div class="search-area">
+      <input id="heroInput" type="text" placeholder="Nhập tên tướng để dự đoán..." autocomplete="off" spellcheck="false">
+      <div class="suggestions" id="suggestions"></div>
+      <button class="primary" id="guessBtn">ĐOÁN</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>TƯỚNG</th><th>VAI TRÒ</th><th>TẦM ĐÁNH</th><th>PHE</th><th>CHIỀU CAO</th><th>SỐ SKIN</th>
+          </tr>
+        </thead>
+        <tbody id="guessRows">
+          <tr><td colspan="6" class="empty">Hãy nhập tên một vị tướng để bắt đầu!</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#38d6a4"></i>Chính xác</span>
+      <span><i class="dot" style="background:#f4c85c"></i>Gần đúng</span>
+      <span><i class="dot" style="background:#ef7089"></i>Không khớp</span>
+      <span><i class="dot" style="background:#29466f"></i>Chưa có dữ liệu</span>
+    </div>
+    <p class="notice">Chiều cao chưa xác định được hiển thị bằng dấu “?”. Những dữ liệu không có giá trị sẽ không bị tính là sai.</p>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <h3>Hướng dẫn chơi</h3>
+      <p>Đoán tên vị tướng bí mật. Sau mỗi lượt, bảng sẽ so sánh vai trò, tầm đánh, phe, chiều cao và số trang phục.</p>
+      <p><b>Xanh lá:</b> chính xác. <b>Vàng:</b> gần đúng hoặc có điểm chung. <b>Đỏ:</b> không khớp. Mũi tên cho biết chiều cao hoặc số skin của tướng bí mật cao hơn hay thấp hơn.</p>
+      <p>Có tối đa 5 gợi ý: giới tính/chủng loài, vũ khí đặc trưng, phong cách tấn công, mối quan hệ và cuối cùng là danh hiệu. Nếu một loại gợi ý chưa có dữ liệu xác minh, hệ thống tự bỏ qua để ưu tiên manh mối có ích. Lần bấm thứ năm luôn mở danh hiệu. Phong cách tấn công là phân loại gameplay từ mô tả kỹ năng.</p>
+      <button class="primary" id="closeHelp">ĐÃ HIỂU</button>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = "./sinh-vien-aov-heroes-127.json";
+    const $ = (id) => document.getElementById(id);
+
+    let heroes = [];
+    let secret = null;
+    let guesses = [];
+    let used = new Set();
+    let finished = false;
+    let hintIndex = 0;
+    let hintCursor = 0;
+    let activeSuggestion = -1;
+
+    function showToast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.style.display = "block";
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => el.style.display = "none", 2200);
+    }
+
+    function getGuessData(hero) { return hero.guessData || {}; }
+    function getRoles(hero) {
+      const d = getGuessData(hero);
+      return d.roles || hero.classes || [];
+    }
+    function getFaction(hero) {
+      return (getGuessData(hero).faction ?? hero.faction ?? "").trim();
+    }
+    function getHeight(hero) {
+      const v = getGuessData(hero).heightCm;
+      return Number.isFinite(v) ? v : null;
+    }
+    function getSkinCount(hero) {
+      const v = getGuessData(hero).skinCount;
+      return Number.isFinite(v) ? v : (Array.isArray(hero.skins) ? hero.skins.length : null);
+    }
+    function norm(s) {
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase().replace(/[^a-z0-9]/g,"");
+    }
+    function factionParts(value) {
+      return String(value || "").split(/\n|;|,/).map(x => norm(x.replace(/\([^)]*\)/g,""))).filter(Boolean);
+    }
+    function compareText(guessValues, targetValues, allowPartial=false) {
+      const a = new Set((guessValues || []).map(norm));
+      const b = new Set((targetValues || []).map(norm));
+      if (!a.size || !b.size) return "na";
+      const exact = a.size === b.size && [...a].every(x => b.has(x));
+      if (exact) return "match";
+      if ([...a].some(x => b.has(x))) return allowPartial ? "close" : "miss";
+      return "miss";
+    }
+    function compareFaction(guess, target) {
+      if (!guess || !target || norm(guess) === norm("Chưa rõ") || norm(target) === norm("Chưa rõ")) return "na";
+      const a = factionParts(guess), b = factionParts(target);
+      if (!a.length || !b.length) return "na";
+      if (a.some(x => b.includes(x))) return "match";
+      // Cùng một cụm từ gốc (ví dụ có ghi chú từng thuộc/lưu vong) được xem là gần.
+      const related = a.some(x => b.some(y => x.includes(y) || y.includes(x)));
+      return related ? "close" : "miss";
+    }
+    function compareNumber(guess, target, tolerance, higherIsBetter=false) {
+      if (guess === null || target === null) return { state:"na", arrow:"" };
+      if (guess === target) return { state:"match", arrow:"" };
+      const diff = Math.abs(guess - target);
+      const arrow = target > guess ? " ↑" : " ↓";
+      return { state: diff <= tolerance ? "close" : "miss", arrow };
+    }
+    function compareHero(guess, target) {
+      const gr = getRoles(guess), tr = getRoles(target);
+      const role = compareText(gr, tr, true);
+      const rangeA = getGuessData(guess).attackRange;
+      const rangeB = getGuessData(target).attackRange;
+      const range = !rangeA || !rangeB ? "na" : (rangeA === rangeB ? "match" : "miss");
+      const faction = compareFaction(getFaction(guess), getFaction(target));
+      const height = compareNumber(getHeight(guess), getHeight(target), 5);
+      const skins = compareNumber(getSkinCount(guess), getSkinCount(target), 2);
+      return { role, range, faction, height, skins };
+    }
+    function cellClass(state) { return state === "match" ? "match" : state === "close" ? "close" : state === "miss" ? "miss" : "na"; }
+    function roleLabel(hero) { return getRoles(hero).join(" / ") || "?"; }
+    function factionLabel(hero) { return getFaction(hero).replace(/\n/g," / ") || "?"; }
+    function numberLabel(value, suffix="") { return value === null ? "?" : `${value}${suffix}`; }
+
+    function startGame() {
+      if (!heroes.length) return;
+      secret = heroes[Math.floor(Math.random() * heroes.length)];
+      guesses = [];
+      used = new Set();
+      finished = false;
+      hintIndex = 0;
+      hintCursor = 0;
+      $("hintLine").style.display = "none";
+      $("hintLine").replaceChildren();
+      $("hintBtn").disabled = false;
+      $("hintBtn").textContent = "💡 GỢI Ý (0/5)";
+      $("heroInput").disabled = false;
+      $("guessBtn").disabled = false;
+      $("heroInput").value = "";
+      $("winCard").classList.add("hidden");
+      $("guessCount").textContent = "0";
+      $("guessRows").innerHTML = '<tr><td colspan="6" class="empty">Hãy nhập tên một vị tướng để bắt đầu!</td></tr>';
+      $("knownChips").innerHTML = '<span class="chip">Chưa có manh mối</span>';
+      $("excludedChips").innerHTML = '<span class="chip">Chưa loại thông tin</span>';
+      $("heroInput").focus();
+    }
+
+    function renderSuggestions() {
+      const q = norm($("heroInput").value);
+      const box = $("suggestions");
+      activeSuggestion = -1;
+      if (!q || finished) { box.style.display = "none"; return; }
+      const matches = heroes.filter(h => !used.has(h.slug) && norm(h.name).includes(q)).slice(0,8);
+      if (!matches.length) { box.style.display = "none"; return; }
+      box.innerHTML = matches.map((h,i) => `
+        <div class="suggestion" data-slug="${h.slug}">
+          <img src="${h.portrait || ""}" alt="">
+          <span>${h.name}</span>
+        </div>`).join("");
+      box.style.display = "block";
+      box.querySelectorAll(".suggestion").forEach(el => el.addEventListener("click", () => {
+        const h = heroes.find(x => x.slug === el.dataset.slug);
+        if (h) { $("heroInput").value = h.name; box.style.display = "none"; submitGuess(); }
+      }));
+    }
+
+    function renderRows() {
+      const body = $("guessRows");
+      if (!guesses.length) return;
+      body.innerHTML = guesses.slice().reverse().map(guess => {
+        const c = compareHero(guess, secret);
+        const height = getHeight(guess), skins = getSkinCount(guess);
+        const roleText = roleLabel(guess);
+        const factionText = factionLabel(guess);
+        return `<tr>
+          <td class="avatar"><img src="${guess.portrait || ""}" alt="${guess.name}" title="${guess.name}"><span>${guess.name}</span></td>
+          <td data-label="VAI TRÒ" class="${cellClass(c.role)}">${roleText}</td>
+          <td data-label="TẦM ĐÁNH" class="${cellClass(c.range)}">${getGuessData(guess).attackRange || "?"}</td>
+          <td data-label="PHE" class="${cellClass(c.faction)}">${factionText}</td>
+          <td data-label="CHIỀU CAO" class="${cellClass(c.height.state)}">${numberLabel(height," cm")}${c.height.arrow}</td>
+          <td data-label="SỐ SKIN" class="${cellClass(c.skins.state)}">${numberLabel(skins)}${c.skins.arrow}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderClues() {
+      const known = new Set(), excluded = new Set();
+      for (const g of guesses) {
+        const c = compareHero(g, secret);
+        if (c.role === "match") known.add("Vai trò: " + roleLabel(g));
+        else if (c.role === "miss") excluded.add("Vai trò: " + roleLabel(g));
+        if (c.range === "match") known.add("Tầm đánh: " + getGuessData(g).attackRange);
+        else if (c.range === "miss") excluded.add("Tầm đánh: " + getGuessData(g).attackRange);
+        if (c.faction === "match") known.add("Phe: " + factionLabel(g));
+        else if (c.faction === "miss") excluded.add("Phe: " + factionLabel(g));
+      }
+      $("knownChips").innerHTML = known.size ? [...known].map(x=>`<span class="chip good">${x}</span>`).join("") : '<span class="chip">Chưa có manh mối</span>';
+      $("excludedChips").innerHTML = excluded.size ? [...excluded].map(x=>`<span class="chip out">${x}</span>`).join("") : '<span class="chip">Chưa loại thông tin</span>';
+    }
+
+    function submitGuess() {
+      if (finished) return;
+      const value = $("heroInput").value.trim();
+      if (!value) { showToast("Hãy nhập tên tướng trước."); return; }
+      const hero = heroes.find(h => norm(h.name) === norm(value));
+      if (!hero) { showToast("Không tìm thấy tướng này. Hãy chọn trong danh sách gợi ý."); return; }
+      if (used.has(hero.slug)) { showToast("Bạn đã đoán tướng này rồi."); return; }
+      used.add(hero.slug);
+      guesses.push(hero);
+      $("guessCount").textContent = guesses.length;
+      $("heroInput").value = "";
+      $("suggestions").style.display = "none";
+      renderRows();
+      renderClues();
+
+      if (hero.slug === secret.slug) {
+        finished = true;
+        $("winPortrait").src = secret.portrait || "";
+        $("winName").textContent = secret.name;
+        $("winTitle").textContent = secret.title || getGuessData(secret).titleHint || "";
+        $("winEyebrow").textContent = `CHÍNH XÁC · ${guesses.length} LƯỢT`;
+        $("winMeta").textContent = "Bạn đã tìm ra vị tướng bí mật!";
+        $("winCard").classList.remove("hidden");
+        $("heroInput").disabled = true;
+        $("guessBtn").disabled = true;
+        showToast("Chính xác! Bạn đã tìm ra tướng bí mật.");
+      } else {
+        showToast("Chưa chính xác. Thử tiếp nhé!");
+      }
+    }
+
+    function revealHint() {
+      if (finished || !secret || hintIndex >= 5) return;
+
+      const clickNumber = hintIndex + 1;
+      const earlySteps = [
+        { key: "genderSpecies", label: "Giới tính / chủng loài" },
+        { key: "weapon", label: "Vũ khí đặc trưng" },
+        { key: "attackStyle", label: "Phong cách tấn công" },
+        { key: "relationships", label: "Mối quan hệ" }
+      ];
+
+      let step = null;
+      let value = null;
+      let source = null;
+
+      // Bốn lượt đầu: bỏ qua tự động những trường thiếu dữ liệu.
+      if (clickNumber < 5) {
+        while (hintCursor < earlySteps.length) {
+          const candidate = earlySteps[hintCursor++];
+          const raw = (secret.hints || {})[candidate.key];
+          const candidateValue = raw && typeof raw === "object" ? raw.value : raw;
+          if (candidateValue && String(candidateValue).trim()) {
+            step = candidate;
+            value = String(candidateValue).trim();
+            source = (secret.hintSources || {})[candidate.key];
+            break;
+          }
+        }
+      } else {
+        // Lượt thứ năm luôn dành riêng cho danh hiệu.
+        step = { key: "title", label: "Danh hiệu tướng" };
+        value = secret.title || null;
+        source = (secret.hintSources || {}).title || "Trường title trong dữ liệu tướng";
+      }
+
+      const line = document.createElement("div");
+      line.className = "hint-item";
+
+      const label = document.createElement("b");
+      const content = document.createElement("span");
+
+      if (step && value) {
+        label.textContent = `${clickNumber}. ${step.label}: `;
+        content.textContent = value;
+        line.append(label, content);
+
+        if (source) {
+          const note = document.createElement("small");
+          note.className = "hint-source";
+          note.textContent = `Nguồn: ${source}`;
+          line.appendChild(note);
+        }
+      } else {
+        label.textContent = `${clickNumber}. `;
+        content.textContent = clickNumber === 5
+          ? "Chưa có danh hiệu trong dữ liệu."
+          : "Các nhóm gợi ý còn lại chưa có dữ liệu xác minh. Gợi ý danh hiệu sẽ mở ở lượt 5.";
+        line.append(label, content);
+      }
+
+      $("hintLine").appendChild(line);
+      $("hintLine").style.display = "block";
+
+      hintIndex = clickNumber;
+      $("hintBtn").textContent = hintIndex < 5
+        ? `💡 GỢI Ý (${hintIndex}/5)`
+        : "ĐÃ DÙNG HẾT 5 GỢI Ý";
+      $("hintBtn").disabled = hintIndex >= 5;
+    }
+
+    function initCosmicEffects() {
+      const layer = document.querySelector(".cosmic-layer");
+      const image = document.querySelector(".cosmic-image");
+      const canvas = $("starCanvas");
+      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      const motionBtn = $("motionBtn");
+      if (!layer || !image) return;
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let width = 0, height = 0, dpr = 1;
+      let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
+      let targetTilt = 0, currentTilt = 0;
+      let sensorEnabled = false;
+      let raf = 0;
+      let stars = [];
+      const isMobile = () => window.matchMedia("(max-width: 560px)").matches;
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 1.7);
+        if (canvas && ctx) {
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          canvas.style.width = width + "px";
+          canvas.style.height = height + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        const count = Math.max(45, Math.min(115, Math.round(width * height / 10500)));
+        stars = Array.from({length: count}, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: .45 + Math.random() * 1.45,
+          a: .18 + Math.random() * .68,
+          phase: Math.random() * Math.PI * 2,
+          speed: .35 + Math.random() * 1.2,
+          drift: .08 + Math.random() * .32
+        }));
+      }
+
+      function setPointer(x, y) {
+        const nx = (x / Math.max(width, 1) - .5) * 2;
+        const ny = (y / Math.max(height, 1) - .5) * 2;
+        const power = isMobile() ? 20 : 28;
+        targetX = -nx * power;
+        targetY = -ny * power;
+        targetTilt = nx * (isMobile() ? 1.15 : 1.55);
+      }
+
+      function onPointerMove(e) {
+        if (sensorEnabled || reduceMotion) return;
+        setPointer(e.clientX, e.clientY);
+      }
+      window.addEventListener("pointermove", onPointerMove, {passive:true});
+
+      function onOrientation(e) {
+        if (!sensorEnabled || reduceMotion) return;
+        const gamma = Number.isFinite(e.gamma) ? Math.max(-35, Math.min(35, e.gamma)) : 0;
+        const beta = Number.isFinite(e.beta) ? Math.max(-35, Math.min(35, e.beta)) : 0;
+        targetX = (gamma / 35) * (isMobile() ? 34 : 25);
+        targetY = (beta / 35) * (isMobile() ? 25 : 18);
+        targetTilt = (gamma / 35) * 2.1;
+      }
+
+      async function enableMotion() {
+        if (reduceMotion) {
+          showToast("Thiết bị đang bật chế độ giảm chuyển động.");
+          return;
+        }
+        try {
+          if (typeof DeviceOrientationEvent === "undefined") {
+            showToast("Thiết bị này không hỗ trợ cảm biến con quay hồi chuyển.");
+            return;
+          }
+          if (typeof DeviceOrientationEvent.requestPermission === "function") {
+            const permission = await DeviceOrientationEvent.requestPermission();
+            if (permission !== "granted") {
+              showToast("Chưa được cấp quyền cảm biến chuyển động.");
+              return;
+            }
+          }
+          sensorEnabled = true;
+          window.addEventListener("deviceorientation", onOrientation, true);
+          layer.classList.add("motion-on");
+          motionBtn.classList.add("active");
+          motionBtn.textContent = "◉";
+          motionBtn.title = "Đang bật cảm biến chuyển động";
+          showToast("Đã bật con quay hồi chuyển.");
+        } catch (err) {
+          console.warn("Motion permission:", err);
+          showToast("Không thể bật cảm biến trên trình duyệt này.");
+        }
+      }
+
+      if (motionBtn) {
+        motionBtn.addEventListener("click", () => {
+          if (sensorEnabled) {
+            sensorEnabled = false;
+            window.removeEventListener("deviceorientation", onOrientation, true);
+            targetX = targetY = targetTilt = 0;
+            layer.classList.remove("motion-on");
+            motionBtn.classList.remove("active");
+            motionBtn.textContent = "✧";
+            motionBtn.title = "Bật parallax bằng con quay hồi chuyển";
+            showToast("Đã tắt cảm biến. Hiệu ứng chuột vẫn hoạt động.");
+          } else enableMotion();
+        });
+      }
+
+      let lastTime = 0;
+      function draw(time) {
+        if (!document.hidden) {
+          const dt = Math.min((time - (lastTime || time)) / 1000, .04);
+          lastTime = time;
+          const ease = 1 - Math.pow(.001, dt || .016);
+          currentX += (targetX - currentX) * ease;
+          currentY += (targetY - currentY) * ease;
+          currentTilt += (targetTilt - currentTilt) * ease;
+          const pendulum = reduceMotion ? 0 : Math.sin(time * .00072) * .34;
+          image.style.setProperty("--parallax-x", currentX.toFixed(2) + "px");
+          image.style.setProperty("--parallax-y", currentY.toFixed(2) + "px");
+          image.style.setProperty("--swing", (currentTilt + pendulum).toFixed(2) + "deg");
+
+          if (ctx && !reduceMotion) {
+            ctx.clearRect(0, 0, width, height);
+            for (const s of stars) {
+              s.y -= s.drift * (sensorEnabled ? 1.7 : 1);
+              if (s.y < -3) { s.y = height + 3; s.x = Math.random() * width; }
+              const twinkle = .55 + .45 * Math.sin(time * .001 * s.speed + s.phase);
+              ctx.beginPath();
+              ctx.fillStyle = `rgba(190,225,255,${s.a * twinkle})`;
+              ctx.shadowBlur = s.r > 1.25 ? 7 : 2;
+              ctx.shadowColor = "rgba(110,190,255,.8)";
+              ctx.arc(s.x + currentX * .22, s.y + currentY * .16, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+          }
+        } else {
+          lastTime = 0;
+        }
+        raf = requestAnimationFrame(draw);
+      }
+
+      resize();
+      window.addEventListener("resize", resize, {passive:true});
+      document.addEventListener("visibilitychange", () => { lastTime = 0; });
+      if (reduceMotion && motionBtn) {
+        motionBtn.style.opacity = ".55";
+        motionBtn.title = "Hiệu ứng chuyển động bị giới hạn theo cài đặt thiết bị";
+      }
+      raf = requestAnimationFrame(draw);
+    }
+
+        async function shareResult() {
+      if (!finished) return;
+      const text = `SINH VIÊN AOV\nMình đã đoán ra ${secret.name} sau ${guesses.length} lượt!`;
+      if (navigator.share) {
+        try { await navigator.share({ title:"SINH VIÊN AOV", text }); } catch(e) {}
+      } else if (navigator.clipboard) {
+        try { await navigator.clipboard.writeText(text); showToast("Đã sao chép kết quả."); }
+        catch(e) { showToast(text); }
+      } else showToast(text);
+    }
+
+    async function loadData() {
+      try {
+        const response = await fetch(DATA_URL);
+        if (!response.ok) throw new Error("Không tải được file dữ liệu");
+        const parsed = await response.json();
+        const records = Array.isArray(parsed) ? parsed : parsed.heroes;
+        heroes = (records || []).filter(h => h && h.name && h.slug && h.portrait && h.guessData);
+        if (heroes.length < 2) throw new Error("Dữ liệu tướng không hợp lệ");
+        startGame();
+      } catch (error) {
+        console.error(error);
+        $("guessRows").innerHTML = '<tr><td colspan="6" class="empty">Không tải được dữ liệu tướng. Hãy đặt file <b>sinh-vien-aov-heroes-127.json</b> cùng thư mục với index.html và mở website qua GitHub Pages hoặc máy chủ local.</td></tr>';
+        $("guessBtn").disabled = true;
+        $("heroInput").disabled = true;
+      }
+    }
+
+    $("heroInput").addEventListener("input", renderSuggestions);
+    $("heroInput").addEventListener("keydown", e => {
+      const items = [...$("suggestions").querySelectorAll(".suggestion")];
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault(); activeSuggestion = (activeSuggestion + 1) % items.length;
+        items.forEach((el,i)=>el.classList.toggle("active",i===activeSuggestion));
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault(); activeSuggestion = (activeSuggestion - 1 + items.length) % items.length;
+        items.forEach((el,i)=>el.classList.toggle("active",i===activeSuggestion));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (activeSuggestion >= 0 && items[activeSuggestion]) {
+          $("heroInput").value = items[activeSuggestion].querySelector("span").textContent;
+          $("suggestions").style.display = "none";
+        }
+        submitGuess();
+      } else if (e.key === "Escape") $("suggestions").style.display = "none";
+    });
+    $("guessBtn").addEventListener("click", submitGuess);
+    $("hintBtn").addEventListener("click", revealHint);
+    $("newGameTop").addEventListener("click", startGame);
+    $("playAgainBtn").addEventListener("click", startGame);
+    $("shareBtn").addEventListener("click", shareResult);
+    $("helpBtn").addEventListener("click", () => $("helpModal").style.display = "grid");
+    $("closeHelp").addEventListener("click", () => $("helpModal").style.display = "none");
+    $("helpModal").addEventListener("click", e => { if (e.target === $("helpModal")) $("helpModal").style.display = "none"; });
+
+    initCosmicEffects();
+    loadData();
+  </script>
+</body>
+</html>
